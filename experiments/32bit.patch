@@ -1,0 +1,113 @@
+--- a/graph.h
++++ b/graph.h
+@@ -9,7 +9,7 @@
+ #include "screen.h"
+ #include "view.h"
+ #include "pixie.h"
+-#include "pixieN.h"
++#include "pixien.h"
+ #include "walker.h"
+ #include "living.h"
+ #include "weap.h"
+--- a/guy.cpp
++++ b/guy.cpp
+@@ -1,10 +1,11 @@
++#include <math.h>
+ #include "graph.h"
+ #include <math.h>
+ #define RAISE 1.85  // please also change in picker.cpp
+ 
+ extern long costlist[NUM_FAMILIES];  // These come from picker.cpp
+ extern long statcosts[NUM_FAMILIES][6];
+-int matherr(struct exception *);
++int matherr(struct _exception *);
+ 
+ int MAX(int a,int b)
+ {
+@@ -273,7 +274,7 @@
+ 
+ }
+ 
+-int matherr(struct exception *problem)
++int matherr(struct _exception *problem)
+ {
+   char message[80];
+   // If we're a "pow" function with a <0 domain,
+--- a/int32.h
++++ b/int32.h
+@@ -27,7 +27,7 @@
+ 
+ #define DIVISOR (unsigned long) 4
+ #define CONTROL_8253 0x43               // timer control register
+-#define CONTROL_WORD 0x3C               // set the counter's mode
++#define CONTROL_WORD 0x34               // set the counter's mode
+ #define COUNTER_0    0x40            // counter zero
+ #define FREQ_NORMAL  (unsigned long) 65536  // normal timer rate
+ #define FREQ_HIGH    (unsigned long) (FREQ_NORMAL/DIVISOR)  // hi-speed timer
+--- a/picker.cpp
++++ b/picker.cpp
+@@ -2085,7 +2085,7 @@
+ {
+   long newfamily = current_guy->family;
+   char tempnum[12];
+-  char typename[30];
++  char type_name[30];
+   static text addtext(myscreen);
+   long i;
+ 
+@@ -2127,9 +2127,9 @@
+ 
+       // Grab a new, generic guy to be editted/bought
+       current_guy = new guy(newfamily);
+-      strcpy(typename, current_guy->name);
++      strcpy(type_name, current_guy->name);
+       statscopy(current_guy, ourteam[i]); // set to same stats as just bought
+-      strcpy(current_guy->name, typename);
++      strcpy(current_guy->name, type_name);
+       sprintf(tempnum, "%d", numbought[newfamily]+1);
+       strcat(current_guy->name, tempnum);
+ 
+--- a/screen.cpp
++++ b/screen.cpp
+@@ -485,7 +485,7 @@
+ 
+ }
+ 
+-inline short screen::query_grid_passable(short x, short y, walker  *ob)
++short screen::query_grid_passable(short x, short y, walker  *ob)
+ {
+   long i,j;
+ //  short xsize=ob->sizex, ysize=ob->sizey;
+--- a/screen.h
++++ b/screen.h
+@@ -23,7 +23,7 @@
+          video * get_video_ob();
+          short query_passable(short x,short y,walker  *ob);
+          short query_object_passable(short x, short y, walker  *ob);
+-         inline short query_grid_passable(short x, short y, walker  *ob);
++         short query_grid_passable(short x, short y, walker  *ob);
+          short redraw();
+          void refresh();
+          walker  * first_of(unsigned char whatorder, unsigned char whatfamily,
+--- a/smooth.h
++++ b/smooth.h
+@@ -4,7 +4,7 @@
+ #ifndef SMOOTH_H
+ #define SMOOTH_H
+ 
+-#include "\wfiles\glad\graph.h"
++#include "graph.h"
+ 
+ // Used for deciding cases
+ #define TO_UP 1
+--- a/text.cpp
++++ b/text.cpp
+@@ -418,7 +418,7 @@
+     case SCAN_ESC: return 27;
+     case SCAN_PERIOD:  return '.';
+     case SCAN_COMMA: return ',';
+-    case SCAN_CLOSE_QUOTE: return ''';
++    case SCAN_CLOSE_QUOTE: return '\'';
+     case SCAN_OPEN_QUOTE: return '`';
+ 
+     default: return 255;

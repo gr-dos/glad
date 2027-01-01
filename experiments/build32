@@ -1,0 +1,20 @@
+#!/bin/bash
+#
+# Rebuild the original as a 32-bit program, without sound, and make
+# build/run32 to play it in: GLADCW.EXE (CauseWay, which is in it),
+# GLAD4G.EXE (DOS/4GW, not ours to distribute) and GLADOLD.EXE (1998).
+. "$(dirname "$0")/common.sh"
+o=$build/obj32; prepare "$o" "$here/32bit.patch"; cp "$here"/stub32/*.h "$o"; cd "$o"
+export INCLUDE=$WATCOM/h
+ls *.cpp | xargs -P 6 -I{} sh -c \
+  'wpp386 {} -w1 -e25 -zp8 -zq -otexan -4s -mf -bt=dos > {}.log 2>&1 || { echo "FAIL {}"; exit 1; }'
+objs=$(ls *.o | paste -sd,)
+cp "$WATCOM"/binw/cwstub.exe .
+wlink SYS causeway op st=16384 op q NAME gladcw FIL $objs
+wlink SYS dos4g op st=16384 op q NAME glad4g FIL $objs
+r=$build/run32; rm -rf "$r"; mkdir "$r"; g=$build/openglad
+cp "$g"/{graphics.001,levels.001,our.pal,glad.hlp,start.tex,keyprefs.dat,save0.gtl} "$r"
+cp "$g/dos4gw.exe" "$r/DOS4GW.EXE"; cp "$g/glad.exe" "$r/GLADOLD.EXE"
+cp gladcw.exe "$r/GLADCW.EXE"; cp glad4g.exe "$r/GLAD4G.EXE"
+tr -d '\r' < "$g/glad.cfg" | sed 's/c:\\wfiles\\glad\\/c:\\/' | sed 's/$/\r/' > "$r/GLAD.CFG"
+ls -l "$r"/GLAD*.EXE

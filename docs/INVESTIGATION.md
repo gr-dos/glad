@@ -4,33 +4,36 @@ For [issue #1](https://github.com/gr-dos/glad/issues/1). January 2027.
 
 ## Recommendation
 
-**Go, in stages.** Port the original DOS source of Gladiator 3.8K (not
-OpenGlad) as a **16-bit, large-model, real-mode program** built with Open
-Watcom C++, libc16 and libkitchen16, for a **286 or better with VGA**.
-Sound is left out of the first release.
+**Go for a prototype. No public release until the licensing gate is
+passed.** Port the original DOS source of Gladiator 3.8K (not OpenGlad) as
+a **16-bit, large-model, real-mode program** built with Open Watcom C++,
+libc16 and libkitchen16, for a **286 or better with VGA**. Sound is left
+out of the first release.
 
-Two things could still stop it, so they come first:
+Three things could still stop it:
 
-1. **Memory.** The largest levels do not fit in 640 KB as the game is
+1. **Licensing.** The evidence found so far is not enough to release on.
+   The [gate](#the-release-gate) says what would be.
+2. **Memory.** The largest levels do not fit in 640 KB as the game is
    written. Sprites must be cached, and some structures made smaller.
-2. **Speed on a 286** has been calculated, not measured.
+3. **Speed on a 286** has been calculated, not measured.
 
-If the prototype (milestone 1) fails on either, the fallback is the 32-bit
-program. It already works, but needs GR-DOS policy changes
-([below](#the-alternatives)).
+The prototype (milestone 1) answers the last two, against
+[criteria](#success-criteria-for-milestone-1) set now. If it fails them,
+stop and decide again. A 32-bit version is
+[another possible project](#the-alternatives), not an automatic fallback.
 
-Before the first release, ask FSGames to confirm in writing that their
-2002 GPL release covers the graphics and levels.
+The experiments can be repeated: see [experiments](../experiments/README.md).
 
 ## What was established
 
 | Question | Answer | How |
 |---|---|---|
 | Is the original DOS source available? | Yes, all but the sound mixer | OpenGlad 0.1 archive |
-| Does it still build? | Yes, as a 32-bit program, after about six one-line fixes, with sound stubbed out | Built with Open Watcom 2 |
-| Does the rebuilt game work? | Menus, level loading and the start of one level look the same as the 1998 `glad.exe` | Side by side in DOSBox-X |
+| Does it still build? | Yes, as a 32-bit program, after about six one-line fixes, with sound stubbed out | [`build32`](../experiments/build32) |
+| Does the rebuilt game work? | Menus, level loading and the start of one level look the same as the 1998 `glad.exe` | [`run32`](../experiments/run32), in DOSBox-X |
 | Does it run on GR-DOS? | Yes, both the 1998 program and the rebuild, into a level | GR-DOS 1.44 MB floppy in DOSBox-X and QEMU |
-| Can it be 16-bit? | All of it compiles for the 8086. It has not been linked or run | `wpp -0 -ml`, assembly removed |
+| Can it be 16-bit? | All 29 files compile for the 8086 and link with libc16, but for the assembly and a small C++ runtime. It has not run | [`trial16`](../experiments/trial16/build) |
 
 Only a few seconds of one level were played. Sound, saving, joystick,
 multiplayer and real hardware were not tested.
@@ -63,19 +66,19 @@ revision is 3.8K, 4 September 1998.
 
 | Material | Status | Action |
 |---|---|---|
-| Game source | GPL. `license.txt` is version 2; the readme says "open sourced under the GPL" and names no version | Use, as `GPL-2.0-or-later` |
-| Graphics, palette, levels | In the same release, with no separate terms. Nothing found says otherwise | Use, after asking FSGames |
-| Sound effects (`*.SOU`) | In the same release. Who recorded them is not documented | Leave out at first; ask |
+| Game source | GPL. `license.txt` is version 2; the readme says "open sourced under the GPL" and names no version | `GPL-2.0-or-later`, once the gate is passed |
+| Graphics, palette, levels | In the same release, with no separate terms, and no statement that covers them by name | Blocked by the gate |
+| Sound effects (`*.SOU`) | In the same release. Who recorded them is not documented | Leave out; blocked by the gate |
 | Sound mixer (`smix.c`, `detect.c`) | "Copyright 1995 by Ethan Brodsky. All rights reserved". **Not GPL** | Do not use; write a new one |
 | `dos4gw.exe` | Rational Systems, proprietary | Do not ship |
-| `scen/denu`, `scen/david`, `scen/derek` | Levels sent in by players; no permission found | Do not ship |
+| `scen/denu`, `scen/david`, `scen/derek`, and `SCEN244` to `SCEN249` loose in `scen/` | Levels sent in by players; no permission found | Do not ship |
 | `boost.exe` | Its text says public domain; no source | Not needed |
 
-**GPL version.** GPL version 2, section 9, lets a recipient choose any
-version when the program names none. The porters also put "version 2 ...
-or (at your option) any later version" and "Copyright (C) 1995-2002
-FSGames" on every source file in August 2002 (`85c712935`). So
-`GPL-2.0-or-later`, which dist16 accepts, is sound.
+**GPL version.** FSGames' release has the text of version 2 and names no
+version. Section 9 of that text then lets a recipient choose any version,
+which allows `GPL-2.0-or-later`, as dist16 needs. The porters' notices of
+August 2002 (`85c712935`) say "version 2 ... or (at your option) any later
+version", but those are the porters' words, not FSGames'.
 
 **The mixer.** The 0.1 archive already omits it. Snowstorm's readme of
 3 July 2002 says it was "freeware but not GPLed" and had been removed. It
@@ -88,6 +91,51 @@ FSGames' own page is gone, and the Wayback Machine refused requests during
 this work. It has a
 [copy from December 2002](http://web.archive.org/web/20021204192432/http://www.fsgames.com:80/glad/)
 that someone should read and record.
+
+### The release gate
+
+Asking FSGames is a way to get evidence; it is not evidence. **Nothing is
+released until each row below has its evidence recorded in
+`docs/PROVENANCE.md` and reviewed.** If a row cannot be met, what it covers
+is left out, and if the game cannot do without it, there is no release.
+
+| Covers | Enough | Not enough |
+|---|---|---|
+| Code | FSGames' own words, in a message from one of the authors that may be published, or on an archived page of theirs, that Gladiator's source is under the GPL | Snowstorm's statements alone; no answer |
+| GPL version | The same words saying "version 2 or later"; or naming no version, with the version 2 text, relying on section 9 | "Version 2 only", which dist16 refuses |
+| Graphics, palette, levels, texts | FSGames' own words that the release covers the game's data too, and that they made it or may license it | The files being in the archive |
+| Sounds | The same, and where each was recorded or came from | As above |
+| Anything by someone else | That person's permission, under a license dist16 accepts | FSGames' permission alone |
+
+**Status: no row is met.** If the authors cannot be reached and no page of
+theirs says it, the project stays unreleased. Replacing the data with new
+work would clear the data rows, but not the code's.
+
+A public repository distributes what is in it, so the same gate applies to
+committing the original source or data here. Until then, scripts download
+them from SourceForge, and only patches are committed.
+
+### What is in the data files
+
+[`inventory.txt`](../experiments/results/inventory.txt) lists each file of
+`LEVELS.001` (54 levels) and `GRAPHICS.001` (280 pictures), with its
+SHA-256, and each level's title. Each was compared with every level and map
+in the three players' directories, also ignoring the header that
+renumbering a level changes:
+
+- **None of the players' numbered levels is in `LEVELS.001`,** nor are
+  their maps in `GRAPHICS.001`.
+- **Three files match ones in `denu`:** `TEST.FSS`, `TEST.PIX` and
+  `SCEN0001.PIX`, the last two being the same picture, the map of the first
+  level. That directory also has a copy of the game's own data, so they
+  probably came from the game, but this is not proven. Leave `TEST.*` out.
+  Ask about `SCEN0001.PIX`, which the game needs.
+- **`SCEN61` is titled `DAYOFDRA.MOD`,** unlike any other. Ask who made it.
+- **No author is named** in any level. An altered copy of a player's level
+  would not have been found, so FSGames must confirm the whole list.
+
+The package is built from a list of approved files, each with its SHA-256
+and its row of the gate, and the build fails on any other file.
 
 Credit in `COPYING.TXT`: Chad Lawrence, Doug McCreary, Tom Ricket, Mike
 Scandizzo and Doug Ricket.
@@ -103,19 +151,19 @@ four players share the keyboard. There is no music.
 
 | | KB (1,000 bytes) | |
 |---|---:|---|
-| Code, data and stack | 258 | measured, without libraries |
-| libc16 and libkitchen16 | 25 | a guess |
+| Code, data, libraries and a 16 KB stack | 310 | measured, without the assembly and C++ runtime |
 | Off-screen buffer | 64 | 320 x 200 |
 | Map tiles | 34 | measured |
-| **Always needed** | **381** | |
+| **Always needed** | **408** | |
 | Sprites | 100-176 | by level, of 274 in all |
-| Characters, items | 20-227 | 66 to 756 a level, at about 300 bytes |
+| Characters, items | 20-227 | 66 to 756 a level, at about 300 bytes (an estimate) |
 | Collision map | 160 | as written; about 11 if sized to the level |
 
-The sprite figures count what each level file places or generates. The
-player's own team can add more.
+The sprite figures count what each level file places or generates
+([`levels.txt`](../experiments/results/levels.txt)). The player's own team
+can add more.
 
-With roughly 560-590 KB free, about 190 KB is left for the last three
+With roughly 560-590 KB free, about 165 KB is left for the last three
 rows. Small levels fit. `SCEN30` needs about 325 KB and `SCEN88` more. To
 close the gap:
 
@@ -123,9 +171,32 @@ close the gap:
 - load sprites when first used, and drop the least used. The ones for
   weapons and effects are 89 KB and always loaded today;
 - keep evicted sprites in XMS if there is any, otherwise reread the disk;
-- overlay or split off the menus (`picker.cpp`, 42 KB of code and 14 KB of
+- overlay or split off the menus (`picker.cpp`, 44 KB of code and 14 KB of
   text), which are not needed during a level;
 - use smaller types in `walker` and `statistics`, now 258 bytes together.
+
+### Limits within the total
+
+Enough memory in all is not enough. libc16's large model also limits:
+
+| Limit | Now | To measure in the prototype |
+|---|---|---|
+| `DGROUP`, 64 KB with the stack | 34.7 KB, 16 KB of it stack | Again when it runs, and how deep the stack gets, interrupts included |
+| One allocation, 65,530 bytes | Screen buffer 64,000; largest sprite, `GOLEM1.PIX`, 41,475; `screen` 17,068 without its buffer | The largest request, and any that fails |
+| One code segment, 64 KB | `picker`, 44 KB | The link map |
+| Heap blocks: 2 bytes and rounding, at least 12; arenas of 64 KB at most | Thousands of 8-byte `oblink`s take 12 each, and large sprites leave gaps at the ends of arenas | Bytes asked for against bytes taken; the largest free block after ten levels |
+| Peak use | Not known | At each change: start, menu, loading a level, playing, back to the menu. Loading may hold old and new data at once |
+
+**16-bit mistakes to look for.** The compiler does not report these:
+
+- Far pointers wrap within their segment. libc16 promises that an
+  allocation does not cross one, but code that steps before a buffer or
+  past its end, as clipping code can, will wrap instead.
+- `int` arithmetic overflows at 32,767. `read_pixie_file` multiplies a
+  sprite's size as `int`, and `GOLEM1.PIX` is above that.
+- Sizes written for 32 bits. `intro.cpp` allocates `new int` to hold a
+  pointer: 2 bytes for 4.
+- `printf` formats: `%d` given a `long` misreads everything after it.
 
 ### Other 16-bit work
 
@@ -134,10 +205,12 @@ close the gap:
 - **Assembly:** four copy loops, and the keyboard and joystick code. All
   short, all to be rewritten.
 - **C++ support:** small, and no change to libc16. See [C++](#c).
-- **Functions** libc16 lacks: at least `inp`, `outp`, `itoa`, `_enable`
-  and `_disable`. They can go in this repository's own assembly module, as
-  in Sopwith's `src/port16.asm`. libkitchen16 has `pow`, used for costs
-  and keys.
+- **Functions** libc16 lacks: `inp`, `outp`, `itoa`, `_enable` and
+  `_disable`. They can go in this repository's own module, as in Sopwith's
+  `src/port16.asm`; the trial defines them in its header. libkitchen16 has
+  `pow`, used for costs and keys, but not single-precision `float`
+  (`__FSD`, `__I4FS`), which a few sums in `picker.cpp` use: make them
+  `double`.
 - **`int` is 16 bits.** The source mostly says `short` and `long`, which
   helps; the file formats already use fixed sizes.
 - **Setting the clock.** On exit the game sets the DOS date and time, to
@@ -168,13 +241,36 @@ if the C++ support goes badly.
 | Four operators | `new`, `delete`, `new[]`, `delete[]`, on `malloc` and `free` |
 | Four compiler helpers | `__wcpp_4_undefed_cdtor__`, `__wcpp_4_lcl_register__`, `__wcpp_4_data_init_fs_root_`, `__wcpp_4_data_module_dtor_ref_`: constructors and static objects |
 
-With a trial wrapper, 24 of the 29 files compiled against unmodified libc16
-1.00 and libkitchen16 0.04 headers (`-fpc`). Linking those 24 gave this list
-of operators and helpers. The other five files (`guy`, `int32`, `pal32`,
-`picker`, `screen`) stop on Watcom-specific DOS, console and math code. The
-support itself has not been written. Avoiding static objects should remove
-some of the helpers. They must be written from their documented behavior,
-not copied from Open Watcom's runtime.
+With a [trial wrapper](../experiments/trial16/include/cxx16.h), all 29
+files compile against the unmodified headers of libc16 1.00 and
+libkitchen16 0.04, and link with their libraries. What is left undefined
+([`trial16.txt`](../experiments/results/trial16.txt)) is the eight symbols
+above, the two `float` helpers, the removed assembly, and one constructor
+wrongly marked `inline`. The helpers must be written from their documented
+behavior, not copied from Open Watcom's runtime.
+
+**A list of missing symbols is not a contract.** It says what the linker
+wants, not what each helper must do. So before the game relies on it, the
+support gets its own tests, run under DOSBox-X in the large model:
+
+- constructors and destructors: order, members, base classes, arrays, and
+  objects local to a block;
+- virtual calls through a base pointer, at each level of a class tree as
+  deep as the game's, and from a constructor;
+- `new`, `delete` and their array forms, for classes with and without
+  destructors, and deleting a null pointer;
+- running out of memory: what `new` returns, and that no constructor then
+  runs. The game rarely checks, so the port has to add checks;
+- static objects, global and local to a function: built once, before
+  `main` or at first use, and destroyed at exit;
+- calls between C++ and libc16 in both directions, with far pointers,
+  `long`s and callbacks, checking that `DS`, `SI`, `DI` and `BP` survive.
+
+**The link map is checked too.** CI fails if any module comes from a
+library other than libc16 and libkitchen16, if anything is undefined, or if
+the program has Open Watcom's runtime banner. The banner alone, which is
+what dist16 looks for, would miss a stray C++ helper. In the trial, every
+module comes from the game or those two libraries, and there is no banner.
 
 **Where it goes: this repository first**, in a directory of its own
 (`src/cxx16/`), with nothing of the game in it and under the MIT license,
@@ -254,21 +350,33 @@ clone may try it.
 | | For | Against |
 |---|---|---|
 | **16-bit** (recommended) | Uses libc16; keeps dist16's rules; runs on a 286 | Most work; memory is tight |
-| 32-bit, DOS extender | Works today; no memory limit | 386 and 4 MB; needs new policy and a new C library |
+| 32-bit, DOS extender | Runs today; not constrained by the conventional-memory ceiling | 386 and 4 MB; the questions below |
 | The 1998 `glad.exe` | No work | Contains the non-GPL mixer and needs DOS/4GW: **cannot be shipped** |
 
-The 32-bit build's problem is not technical. dist16 refuses a GPL game
-containing Open Watcom's runtime, and libc16 is 16-bit only, so it would
-need a 32-bit libc or an exception. dist16's ban on DOS extenders is
-checked for programs but not, at present, for games.
+**The 32-bit build is not an automatic fallback.** It would need its own
+feasibility and policy decision. These have to be settled before
+committing to it:
+
+- **The runtime.** It contains Open Watcom's C and C++ runtime. Whether
+  that may be shipped in a GPL program has not been established, and dist16
+  refuses it. libc16 is 16-bit only, so the other way is a 32-bit library
+  that does not exist.
+- **The extender.** CauseWay says it is public domain. Its license, its
+  source, and how it behaves on GR-DOS with memory managers and on real
+  machines all need checking.
+- **GR-DOS's policy.** dist16 refuses programs that need a DOS extender. It
+  does not check games for that at present, which is not the same as
+  allowing it.
+- **The same licensing gate** applies.
+
+It would still be limited by the machine's memory: with 2 MB it does not
+work.
 
 | Extender | 4 MB | 2 MB |
 |---|---|---|
 | DOS/4GW | Works (the menu also at 3 MB) | "not enough memory" |
-| CauseWay (public domain) | Works | Crashes |
+| CauseWay | Works | Menu, then crashes loading a level |
 | DOS/32A | Works, with wrong colors | Black screen |
-
-CauseWay would be the choice.
 
 ## Package
 
@@ -321,12 +429,39 @@ Sizes are relative to the Sopwith port.
 
 | | Milestone | Size |
 |---|---|---|
-| 0 | Ask FSGames about graphics, levels and sounds. Vendor the source with a checksum manifest, without the excluded files | Small |
-| 1 | **Prototype:** the C++ support, in `src/cxx16/`; the 16-bit game linked, drawing and playing one level. Measure memory on `SCEN30` and `SCEN88`, and speed on a 286 | As big as Sopwith |
-| | *Decide: continue, or fall back to 32-bit* | |
-| 2 | **MVP:** every level, sprite cache, GRSAVE, exit statuses, package, CI, release 0.01 | Bigger than Sopwith |
+| 0 | Evidence for the licensing gate. Asking FSGames comes first, as it may take long | Small, but not in our hands |
+| 1 | **Prototype:** the C++ support in `src/cxx16/`, with its tests; then the 16-bit game linked, drawing and playing. Not released | As big as Sopwith |
+| | *Decide, by the criteria below* | |
+| 2 | **MVP:** every level, sprite cache, GRSAVE, exit statuses, package, CI. **Release 0.01 only if the gate is passed** | Bigger than Sopwith |
 | 3 | GR-DOS integration, in its own ticket | Small |
 | 4 | Later: [sound](#a-replacement), the editor | Medium |
+
+### Success criteria for milestone 1
+
+Set before the work starts, so that the result decides. **Every row must
+pass** to go on to milestone 2. Changing a number later needs a reason,
+recorded here.
+
+| | Pass |
+|---|---|
+| Conventional memory | Plays every test level with 550 KB (563,200 bytes) free before it starts, and at least 16 KB of heap left at the peak |
+| `DGROUP` | At most 60 KB, with at least 4 KB of stack never touched |
+| No leak | After ten rounds of menu, level, menu: the same free total, to within 1 KB, and the largest free block no smaller than after the second |
+| Frame rate, 286 at 12 MHz, 16-bit VGA | `SCEN1` and `SCEN18`: 10 a second on average. `SCEN30`, `SCEN88`: 8, and never below 5 over any second |
+| Simulation rate | The same numbers, as the game does one step a frame. The original does 12.1 at its default speed |
+| Disk, without XMS | In five minutes' play, after the first ten seconds: no pause over half a second, and at most six sprite loads a minute |
+| Disk, with 512 KB of XMS | No reads after the level has loaded. The frame rates above hold with and without XMS |
+| Gameplay | Five minutes in each of `SCEN1`, `SCEN13`, `SCEN18`, `SCEN30`, `SCEN88` and `SCEN303`, with a full team, fighting, summoning and using specials; and `SCEN303` with four players. No crash, failed allocation or missing sprite |
+| C++ support | Its tests and the link map check pass |
+
+Loading a level is not enough for any of these. Frames, memory and disk
+reads are counted by the program itself, in a test build, while it replays
+recorded keys with a fixed random seed. Speed counts only from a real 286,
+or from 86Box emulating one, which models its timing; DOSBox-X does not.
+
+The levels: `SCEN88` has the most objects, `SCEN30` the most sprites and
+the biggest map, `SCEN13` and `SCEN18` are next, `SCEN303` is the largest
+multiplayer one, and `SCEN1` is where everyone starts.
 
 A Win16 version is possible later: game logic and screen access are already
 mostly separate, in `video.cpp` and `int32.cpp`. It should not shape the
@@ -336,10 +471,10 @@ MVP.
 
 | Risk | Likelihood | Answer |
 |---|---|---|
-| Big levels do not fit, or reload too often | Medium | Milestone 1 tests the two worst |
+| Big levels do not fit, or reload too often | Medium | Milestone 1 plays the worst ones, against set limits |
 | Too slow on a 286 | Medium | Smaller view (the game has the option); raise the minimum to a 386SX |
-| FSGames cannot be reached | Medium | Rely on the 2002 release, and record the evidence |
-| Someone claims a sound or picture | Low | Sounds left out; `PROVENAN.TXT` tracks the rest |
+| FSGames cannot be reached | Medium | Look for their own archived statement. **Without one, no public release** |
+| A file turns out not to be FSGames' | Medium | The gate; only listed files are packaged; sounds left out |
 | Old bugs: leaks, overruns | High | Snowstorm found several. Use OpenGlad's fixes as a checklist |
 
 ## Tests
@@ -357,17 +492,8 @@ MVP.
 - **Real machines:** a 286 with VGA, and a 386 or 486. Four players on one
   keyboard has to be tried on a real keyboard.
 
-## Reproducing the 32-bit build
+## Repeating the experiments
 
-From the 0.1 archive, compile every `.cpp` but `scen.cpp` with
-`wpp386 -w1 -e25 -zp8 -zq -otexan -4s -mf -bt=dos` and link with
-`wlink SYS causeway OPTION stack=16384`, after these changes:
-
-1. `graph.h`: include `pixien.h`, not `pixieN.h` (on Linux).
-2. `smooth.h`: include `graph.h` without its `\wfiles\glad\` path.
-3. `picker.cpp`: rename the variable `typename`.
-4. `text.cpp`: `'''` becomes `'\''`.
-5. `guy.cpp`: include `math.h`; `struct exception` is now `_exception`.
-6. `screen.h`, `screen.cpp`: `query_grid_passable` is not `inline`.
-7. Supply stub `smix.h` and `detect.h` that report no sound card.
-8. `int32.h`, for QEMU only: `CONTROL_WORD` is `0x34`.
+[experiments](../experiments/README.md) has the scripts, the exact patches,
+the sound stubs, the pinned compiler and libraries, what each script last
+wrote, and what each does not show.
