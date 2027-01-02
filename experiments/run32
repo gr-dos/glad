@@ -1,0 +1,39 @@
+#!/bin/bash
+#
+# Play the 32-bit builds unattended, and keep screenshots: past the intro,
+# "Continue game", "Go", past the level's text, and a few steps.
+# Needs dosbox-x, Xvfb, xdotool and ImageMagick.
+#
+# usage: experiments/run32 NAME EXE [MEGABYTES [GR-DOS-FLOPPY]]
+#   Writes build/shots/NAME.png: menu, level text, level, after moving.
+#   With a GR-DOS 1.44 MB floppy image, boots it, with the game on a hard
+#   disk image; that needs mtools and sfdisk. Without, uses DOSBox-X's DOS.
+# Only screens are compared, by eye: there is no fixed random seed.
+set -eu
+name=$1 exe=$2 mb=${3:-4} floppy=${4:-}
+build=$(cd "$(dirname "$0")/.." && pwd)/build; w=$build/play/$name
+rm -rf "$w"; mkdir -p "$w" "$build/shots"; cp -r "$build/run32" "$w/c"; cd "$w"
+if [ -n "$floppy" ]; then
+  export MTOOLS_SKIP_CHECK=1
+  cp "$floppy" a.img; printf 'C:\r\n%s\r\n' "$exe" > auto; mcopy -o -i a.img auto ::AUTOEXEC.BAT
+  truncate -s 16515072 c.img
+  printf 'label: dos\nstart=63, size=32193, type=4, bootable\n' | sfdisk -q c.img
+  mformat -i c.img@@32256 -t 32 -h 16 -n 63 -H 63 ::
+  mcopy -i c.img@@32256 c/* ::
+  run=(-c "imgmount 2 $w/c.img -t hdd -fs none -size 512,63,16,32"
+       -c "imgmount 0 $w/a.img -t floppy -fs none" -c "boot a:")
+else
+  run=(-c "mount c $w/c" -c "c:" -c "$exe >OUT.TXT")
+fi
+exec 9< <(exec Xvfb -displayfd 1 -screen 0 800x600x24 2>/dev/null); xvfb=$!
+read -r d <&9; export DISPLAY=:$d SDL_AUDIODRIVER=dummy
+timeout 50 dosbox-x -defaultconf -nogui -nomenu -set "dosbox machine=svga_s3" \
+  -set "dosbox memsize=$mb" -set "cpu cputype=386" -set "cpu cycles=fixed 20000" \
+  -set "sdl output=surface" "${run[@]}" > dosbox.log 2>&1 & box=$!
+key() { xdotool key --delay 150 "$1"; sleep "$2"; }
+shot() { import -window root "$1.png"; }
+sleep 11; key Escape 3; shot 1; key c 2; key g 3; shot 2; key Escape 2; shot 3
+key Right 0; key Right 0; key Right 1; shot 4
+kill $box $xvfb 2>/dev/null || true
+montage [1-4].png -tile 4x1 -geometry 400x300 "$build/shots/$name.png"
+[ ! -s c/OUT.TXT ] || head -5 c/OUT.TXT

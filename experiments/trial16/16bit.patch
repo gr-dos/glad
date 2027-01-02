@@ -1,0 +1,530 @@
+--- a/graph.h
++++ b/graph.h
+@@ -9,7 +9,7 @@
+ #include "screen.h"
+ #include "view.h"
+ #include "pixie.h"
+-#include "pixieN.h"
++#include "pixien.h"
+ #include "walker.h"
+ #include "living.h"
+ #include "weap.h"
+--- a/guy.cpp
++++ b/guy.cpp
+@@ -4,7 +4,7 @@
+ 
+ extern long costlist[NUM_FAMILIES];  // These come from picker.cpp
+ extern long statcosts[NUM_FAMILIES][6];
+-int matherr(struct exception *);
++
+ 
+ int MAX(int a,int b)
+ {
+@@ -273,21 +273,3 @@
+ 
+ }
+ 
+-int matherr(struct exception *problem)
+-{
+-  char message[80];
+-  // If we're a "pow" function with a <0 domain,
+-  // just ignore it:
+-  if (!strcmp("pow", problem->name) && problem->arg1 < 0)
+-  {
+-    problem->type = 0;
+-    problem->retval = 0;
+-    return 0;
+-  }
+-  // Otherwise, do nothing, but print a message
+-  sprintf(message, "Error: %s (%d, %d)", problem->name,
+-    problem->arg1, problem->arg2);
+-  myscreen->do_notify(message, NULL);
+-  return 0;
+-}
+-
+--- a/int32.cpp
++++ b/int32.cpp
+@@ -17,8 +17,6 @@
+ unsigned long start_time=0;
+ time_t starttime, endtime;
+ tm tmbuffer;
+-dostime_t newtime;
+-dosdate_t newdate;
+ long keyboard_grabbed=0;
+ long timer_grabbed=0;
+ 
+@@ -53,15 +51,6 @@
+   if (new_count == FREQ_NORMAL) // ending
+   {
+     endtime = starttime + (timer_control/72);
+-    _localtime(&endtime, &tmbuffer); // convert to structure tm
+-    newdate.year  = (1900 + tmbuffer.tm_year);
+-    newdate.month = (1 + tmbuffer.tm_mon);
+-    newdate.day   = (tmbuffer.tm_mday);
+-    _dos_setdate(&newdate);
+-    newtime.hour  = (tmbuffer.tm_hour);
+-    newtime.minute= (tmbuffer.tm_min);
+-    newtime.second= (tmbuffer.tm_sec);
+-    _dos_settime(&newtime);
+   }
+ 
+ }
+@@ -144,20 +133,6 @@
+   // reenables both __interrupts and the keyboard control
+   //remember cli/sti
+ extern void *keyasm(void);
+-  #pragma aux keyasm = \
+-   "cli"\
+-   "in al,0x60"\
+-   "xor ah,ah"\
+-   "mov raw_key, ax"\
+-   "in al, 0x61"\
+-   "or al, 0x82"\
+-   "out 0x61,al"\
+-   "and al, 0x7f"\
+-   "out 0x61, al"\
+-   "mov al, 0x20"\
+-   "out 0x20, al"\
+-   "sti"\
+-   modify [ax];
+ 
+   // Set or unset the key we detected ..
+   keyasm();
+@@ -256,8 +231,8 @@
+ void grab_mouse()
+ {
+   union REGS inregs,outregs;
+-  inregs.w.ax = MOUSE_SHOW;
+-  int386( MOUSE_INT, &inregs, &outregs );
++  inregs.x.ax = MOUSE_SHOW;
++  int86( MOUSE_INT, &inregs, &outregs );
+ //  asm
+ //  {
+ //   mov ax, MOUSE_SHOW
+@@ -269,8 +244,8 @@
+ {
+   union REGS inregs,outregs;
+ 
+-  inregs.w.ax = MOUSE_HIDE;
+-  int386(MOUSE_INT, &inregs, &outregs);
++  inregs.x.ax = MOUSE_HIDE;
++  int86(MOUSE_INT, &inregs, &outregs);
+ 
+   //asm
+   //{
+@@ -283,8 +258,8 @@
+ {
+   union REGS inregs,outregs;
+ 
+-  inregs.w.ax = MOUSE_RESET;
+-  int386(MOUSE_INT,&inregs,&outregs);
++  inregs.x.ax = MOUSE_RESET;
++  int86(MOUSE_INT,&inregs,&outregs);
+ 
+   //asm
+   //{
+@@ -318,15 +293,15 @@
+   return mouse_state; //return pointer to the 4-int mouse state
+   */
+ 
+-  inregs.w.ax = MOUSE_STATE;
+-  int386(MOUSE_INT,&inregs,&outregs);
+-  mouse_buttons = (long) outregs.w.bx;
+-  //mouse_x = outregs.w.cx >> 1;
+-  //mouse_y = outregs.w.dx;
++  inregs.x.ax = MOUSE_STATE;
++  int86(MOUSE_INT,&inregs,&outregs);
++  mouse_buttons = (long) outregs.x.bx;
++  //mouse_x = outregs.x.cx >> 1;
++  //mouse_y = outregs.x.dx;
+   mouse_state[MOUSE_LEFT] = (long) (mouse_buttons & (long) LEFT_MASK);
+   mouse_state[MOUSE_RIGHT] = (long) (mouse_buttons & (long) RIGHT_MASK);
+-  mouse_state[MOUSE_X] = (long) (outregs.w.cx >> 1);
+-  mouse_state[MOUSE_Y] = (long) outregs.w.dx;
++  mouse_state[MOUSE_X] = (long) (outregs.x.cx >> 1);
++  mouse_state[MOUSE_Y] = (long) outregs.x.dx;
+   return mouse_state;
+ }
+ 
+@@ -345,42 +320,6 @@
+   //ok, should have the buttons
+ 
+ extern void *joyasm(void);
+-  #pragma aux joyasm = \
+-   "cli"\
+-   "xor ax,ax"\
+-   "xor ebx,ebx"\
+-   "xor ecx,ecx"\
+-   "mov ah,0x01"\
+-   "mov dx,0x201"\
+-   "out dx,al"\
+-   "joydis:"\
+-   "cmp ecx,0xFFFF"\
+-   "je exit"\
+-   "inc ecx"\
+-   "in al,dx"\
+-   "test al,0x01"\
+-   "je joyxdone"\
+-   "joycon:"\
+-   "test al,0x02"\
+-   "je joyydone"\
+-   "jmp joydis"\
+-   "joyxdone:"\
+-   "cmp joyx,0"\
+-   "jne joycon"\
+-   "mov joyx,ecx"\
+-   "cmp joyy,0"\
+-   "jne exit"\
+-   "jmp joydis"\
+-   "joyydone:"\
+-   "cmp joyy,0"\
+-   "jne joydis"\
+-   "mov joyy,ecx"\
+-   "cmp joyx,0"\
+-   "jne exit"\
+-   "jmp joydis"\
+-   "exit:"\
+-   "sti"\
+-   modify [ax ecx dx];
+ 
+   joyasm();
+   joy_state[JOY_X] = (long) joyx;
+--- a/int32.h
++++ b/int32.h
+@@ -27,7 +27,7 @@
+ 
+ #define DIVISOR (unsigned long) 4
+ #define CONTROL_8253 0x43               // timer control register
+-#define CONTROL_WORD 0x3C               // set the counter's mode
++#define CONTROL_WORD 0x34               // set the counter's mode
+ #define COUNTER_0    0x40            // counter zero
+ #define FREQ_NORMAL  (unsigned long) 65536  // normal timer rate
+ #define FREQ_HIGH    (unsigned long) (FREQ_NORMAL/DIVISOR)  // hi-speed timer
+--- a/obmap.h
++++ b/obmap.h
+@@ -19,7 +19,7 @@
+          short obmapres;
+   private:
+          short hash(short y);
+-         oblink  *list[200][200];
++         oblink  **list[200];
+ };
+ 
+ #endif
+--- a/pal32.cpp
++++ b/pal32.cpp
+@@ -48,10 +48,10 @@
+   //lets see if we can do the above with short386
+   dregs.h.ah = 0x10;
+   dregs.h.al = 0x12;
+-  dregs.x.ebx = 0;
+-  dregs.x.ecx = 256;
+-  dregs.x.edx = FP_OFF(temppal);
+-  int386(0x10,&dregs,&dregs);
++  dregs.x.bx = 0;
++  dregs.x.cx = 256;
++  dregs.x.dx = FP_OFF(temppal);
++  int86(0x10,&dregs,&dregs);
+   // Copy back the palette info ..
+   for (i=0; i < 768; i++)
+    newpalette[i] = temppal[i];
+@@ -72,10 +72,10 @@
+ 
+   dregs.h.ah = 0x10;
+   dregs.h.al = 0x17;
+-  dregs.x.ebx = 0;
+-  dregs.x.ecx = 256;
+-  dregs.x.edx = FP_OFF(temppal);
+-  int386(0x10,&dregs,&dregs);
++  dregs.x.bx = 0;
++  dregs.x.cx = 256;
++  dregs.x.dx = FP_OFF(temppal);
++  int86(0x10,&dregs,&dregs);
+   // Copy back the palette info ..
+   for (i=0; i < 768; i++)
+    whatpalette[i] = temppal[i];
+@@ -131,10 +131,10 @@
+ 
+   dregs.h.ah = 0x10;
+   dregs.h.al = 0x12;
+-  dregs.x.ebx = 0;
+-  dregs.x.ecx = 256;
+-  dregs.x.edx = FP_OFF(temppal);
+-  int386(0x10,&dregs,&dregs); 
++  dregs.x.bx = 0;
++  dregs.x.cx = 256;
++  dregs.x.dx = FP_OFF(temppal);
++  int86(0x10,&dregs,&dregs); 
+   //note this code duplicates part of load and set, and could probly be combined somehow
+   return 1;
+ 
+@@ -170,10 +170,10 @@
+ 
+   dregs.h.ah = 0x10;
+   dregs.h.al = 0x12;
+-  dregs.x.ebx = 0;
+-  dregs.x.ecx = 256;
+-  dregs.x.edx = FP_OFF(temppal);
+-  int386(0x10,&dregs,&dregs); 
++  dregs.x.bx = 0;
++  dregs.x.cx = 256;
++  dregs.x.dx = FP_OFF(temppal);
++  int86(0x10,&dregs,&dregs); 
+ 
+ }
+ 
+@@ -214,10 +214,10 @@
+ 
+   dregs.h.ah = 0x10;
+   dregs.h.al = 0x12;
+-  dregs.x.ebx = start;
+-  dregs.x.ecx = length+1;
+-  dregs.x.edx = FP_OFF(temppal) + begin;
+-  int386(0x10,&dregs,&dregs);
++  dregs.x.bx = start;
++  dregs.x.cx = length+1;
++  dregs.x.dx = FP_OFF(temppal) + begin;
++  int86(0x10,&dregs,&dregs);
+   //hopefully the fp_off + begin will work ok
+   // Return the modified palette
+   for (i=0; i < 768; i++)
+--- a/picker.cpp
++++ b/picker.cpp
+@@ -2085,7 +2085,7 @@
+ {
+   long newfamily = current_guy->family;
+   char tempnum[12];
+-  char typename[30];
++  char type_name[30];
+   static text addtext(myscreen);
+   long i;
+ 
+@@ -2127,9 +2127,9 @@
+ 
+       // Grab a new, generic guy to be editted/bought
+       current_guy = new guy(newfamily);
+-      strcpy(typename, current_guy->name);
++      strcpy(type_name, current_guy->name);
+       statscopy(current_guy, ourteam[i]); // set to same stats as just bought
+-      strcpy(current_guy->name, typename);
++      strcpy(current_guy->name, type_name);
+       sprintf(tempnum, "%d", numbought[newfamily]+1);
+       strcat(current_guy->name, tempnum);
+ 
+--- a/screen.cpp
++++ b/screen.cpp
+@@ -485,7 +485,7 @@
+ 
+ }
+ 
+-inline short screen::query_grid_passable(short x, short y, walker  *ob)
++short screen::query_grid_passable(short x, short y, walker  *ob)
+ {
+   long i,j;
+ //  short xsize=ob->sizex, ysize=ob->sizey;
+@@ -2848,46 +2848,4 @@
+ 
+ void screen::report_mem()
+ {
+-  meminfo Memory;
+-  union REGS regs;
+-  struct SREGS sregs;
+-  char memreport[80];
+-
+-  regs.x.eax = 0x00000500;
+-  memset( &sregs, 0, sizeof(sregs) );
+-
+-  sregs.es = FP_SEG( &Memory );
+-  regs.x.edi = FP_OFF( &Memory );
+-
+-  int386x( DPMI_INT, &regs, &regs, &sregs );
+-  //sprintf(memreport, "Largest Block: %lu bytes",
+-  //  Memory.LargestBlockAvail);
+-  //viewob[0]->set_display_text(memreport, STANDARD_TEXT_TIME);
+-  sprintf(memreport, "Free Linear address: %lu pages",
+-    Memory.FreeLinAddrSpace);
+-//  printf(memreport);
+-//  printf("\n");
+-  viewob[0]->set_display_text(memreport, 25);
+-  /*
+-         printf( "Largest available block (in bytes): %lu\n",
+-                 MemInfo.LargestBlockAvail );
+-         printf( "Maximum unlocked page allocation: %lu\n",
+-                 MemInfo.MaxUnlockedPage );
+-         printf( "Pages that can be allocated and locked: "
+-                 "%lu\n", MemInfo.LargestLockablePage );
+-         printf( "Total linear address space including "
+-                 "allocated pages: %lu\n",
+-                 MemInfo.LinAddrSpace );
+-         printf( "Number of free pages available: %lu\n",
+-                  MemInfo.NumFreePagesAvail );
+-
+-         printf( "Number of physical pages not in use: %lu\n",
+-                  MemInfo.NumPhysicalPagesFree );
+-         printf( "Total physical pages managed by host: %lu\n",
+-                  MemInfo.TotalPhysicalPages );
+-         printf( "Free linear address space (pages): %lu\n",
+-                  MemInfo.FreeLinAddrSpace );
+-         printf( "Size of paging/file partition (pages): %lu\n",
+-                  MemInfo.SizeOfPageFile );
+-   */
+ }
+--- a/screen.h
++++ b/screen.h
+@@ -23,7 +23,7 @@
+          video * get_video_ob();
+          short query_passable(short x,short y,walker  *ob);
+          short query_object_passable(short x, short y, walker  *ob);
+-         inline short query_grid_passable(short x, short y, walker  *ob);
++         short query_grid_passable(short x, short y, walker  *ob);
+          short redraw();
+          void refresh();
+          walker  * first_of(unsigned char whatorder, unsigned char whatfamily,
+--- a/smooth.h
++++ b/smooth.h
+@@ -4,7 +4,7 @@
+ #ifndef SMOOTH_H
+ #define SMOOTH_H
+ 
+-#include "\wfiles\glad\graph.h"
++#include "graph.h"
+ 
+ // Used for deciding cases
+ #define TO_UP 1
+--- a/text.cpp
++++ b/text.cpp
+@@ -418,7 +418,7 @@
+     case SCAN_ESC: return 27;
+     case SCAN_PERIOD:  return '.';
+     case SCAN_COMMA: return ',';
+-    case SCAN_CLOSE_QUOTE: return ''';
++    case SCAN_CLOSE_QUOTE: return '\'';
+     case SCAN_OPEN_QUOTE: return '`';
+ 
+     default: return 255;
+--- a/video.cpp
++++ b/video.cpp
+@@ -42,7 +42,7 @@
+ 
+   inregs.h.ah = 0x00;
+   inregs.h.al = 0x13;
+-  int386(0x10,&inregs,&outregs);
++  int86(0x10,&inregs,&outregs);
+ 
+   for (i=0;i<64000;i++) //clear the screen and the buffer on init
+   {
+@@ -56,7 +56,7 @@
+   set_palette(dospalette);
+   inregs.h.ah = 0x00;
+   inregs.h.al = 0x02;
+-  int386(0x10,&inregs,&outregs);
++  int86(0x10,&inregs,&outregs);
+ //  delete videobuffer;
+ //  delete ourpalette;
+ //  delete redpalette;
+@@ -484,60 +484,10 @@
+ 
+ 
+ extern void putbufbasm();
+-#pragma aux putbufbasm = \
+-	     "mov edi, videobufptr"\
+-	     "add edi, offstarget"\
+-	     "mov esi, sourcebufptr"\
+-	     "add esi, offssource"\
+-	     "mov edx, totrows"\
+-	     "mov ebx, sourceshifter"\
+-	     "mov eax, targetshifter"\
+-	     "tileloopx:"\
+-	     "mov ecx, rowsize"\
+-	     "rep movsw"\
+-	     "movsb"\
+-	     "add edi, eax"\   
+-	     "add esi, ebx"\   
+-	     "dec edx"\          
+-	     "jnz tileloopx"\   
+-	     modify[eax ebx ecx edx edi esi];
+ 
+ extern void putbufwasm();
+-#pragma aux putbufwasm = \
+-	     "mov edi, videobufptr"\
+-	     "add edi, offstarget"\
+-	     "mov esi, sourcebufptr"\
+-	     "add esi, offssource"\
+-	     "mov edx, totrows"\
+-	     "mov ebx, sourceshifter"\
+-	     "mov eax, targetshifter"\
+-	     "tileloopx:"\
+-	     "mov ecx, rowsize"\
+-	     "rep movsd"\
+-	     "movsw"\
+-	     "add edi, eax"\   
+-	     "add esi, ebx"\   
+-	     "dec edx"\          
+-	     "jnz tileloopx"\   
+-	     modify[eax ebx ecx edx edi esi];
+ 
+ extern void putbufdasm();
+-#pragma aux putbufdasm = \
+-	     "mov edi, videobufptr"\
+-	     "add edi, offstarget"\
+-	     "mov esi, sourcebufptr"\
+-	     "add esi, offssource"\
+-	     "mov edx, totrows"\
+-	     "mov ebx, sourceshifter"\
+-	     "mov eax, targetshifter"\
+-	     "tileloopx:"\
+-	     "mov ecx, rowsize"\
+-	     "rep movsd"\
+-	     "add edi, eax"\   
+-	     "add esi, ebx"\   
+-	     "dec edx"\          
+-	     "jnz tileloopx"\   
+-	     modify[eax ebx ecx edx edi esi];
+ 
+ 
+   if (! (rowsize % 4))
+@@ -938,22 +888,6 @@
+   unsigned char * videobufptr = &videobuffer[0];
+   
+ extern void buftosasm();
+-#pragma aux buftosasm = \
+-	     "mov edx, viewheight"\
+-	     "mov ebx, shifter"\
+-	     "mov eax, rowsize"\
+-	     "mov esi, videobufptr"\
+-	     "add esi, offsvid"\
+-	     "mov edi, videoptr"\
+-	     "add edi, offsvid"\
+-	     "buffloopx:"\
+-	     "mov ecx, eax"\
+-	     "rep movsd"\
+-	     "add edi, ebx"\
+-	     "add esi, ebx"\   
+-	     "dec edx"\          
+-	     "jnz buffloopx"\   
+-	     modify[eax ebx ecx edx edi esi];
+ 
+   buftosasm();
+ 
+@@ -963,10 +897,7 @@
+ extern void do_clear_ints();
+ extern void do_restore_ints();
+ 
+-#pragma aux do_clear_ints = \
+-  "cli";
+ 
+-#pragma aux do_restore_ints = "sti";
+ 
+ void video::clear_ints()
+ {
+--- a/video.h
++++ b/video.h
+@@ -63,7 +63,7 @@
+          char bluepalette[768]; // for special effects like time-freeze
+          char dospalette[768]; // store the dos palette so we can restore it later
+ 
+-         unsigned char videobuffer[64000]; //our new unified video buffer
++         unsigned char *videobuffer; //our new unified video buffer
+          short cyclemode; //color cycling on or off
+ 
+ };

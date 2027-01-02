@@ -1,0 +1,61 @@
+files compiled: 29 of 29
+
+undefined symbols:
+  __FSD
+  __I4FS
+  ___wcpp_4_data_init_fs_root_
+  ___wcpp_4_data_module_dtor_ref_
+  __far oblink::oblink()
+  __wcpp_4_lcl_register__
+  __wcpp_4_undefed_cdtor__
+  void __far * __far joyasm()
+  void __far * __far keyasm()
+  void __far * __far operator new []( int unsigned )
+  void __far * __far operator new( int unsigned )
+  void __far buftosasm()
+  void __far do_clear_ints()
+  void __far do_restore_ints()
+  void __far operator delete []( void __far * )
+  void __far operator delete( void __far * )
+  void __far putbufbasm()
+  void __far putbufdasm()
+  void __far putbufwasm()
+
+DGROUP, by segment (hexadecimal), with a 16 KB stack:
+  LIBC16_NULL      00000002
+  CONST            00000154
+  CONST2           000000cc
+  _DATA            000025e8
+  XIB              00000000
+  XI               00000012
+  XIE              00000000
+  LIBC16_INIT_BEGIN 00000000
+  LIBC16_INIT      00000004
+  LIBC16_INIT_END  00000000
+  LIBC16_EXIT_BEGIN 00000000
+  LIBC16_EXIT      00000000
+  LIBC16_EXIT_END  00000000
+  _BSS             00001f22
+  c_common         00000004
+  STACK            00004000
+  LIBC16_STACK_END 00000000
+  total            00008760
+
+Memory size:  0004ba50 (309840.)
+
+largest segments of the game (hexadecimal):
+  0000ad37 picker_TEXT
+  000079f9 walker_TEXT
+  000059a2 screen_TEXT
+  00004d6d view_TEXT
+  000035c8 picker_DATA3
+  00002710 help_DATA1
+  00002338 loader_TEXT
+  00001ee6 glad_TEXT
+
+Open Watcom runtime banner in the program: 0
+
+modules linked from each library:
+  LIBC16L.LIB 48
+  LIBK16L.LIB 27
+  the game 29

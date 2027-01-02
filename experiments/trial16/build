@@ -1,0 +1,39 @@
+#!/bin/bash
+#
+# Compile every file of the game for the 8086, in the large model, with
+# libc16's and libkitchen16's headers, and link it with their libraries, to
+# measure it. The program is NOT meant to run: 16bit.patch removes its
+# assembly and nothing allocates its screen buffer. wlink's undefined
+# symbols are what is left to write.
+# Writes results/trial16.txt.
+EXPERIMENTS=$(cd "$(dirname "$0")/.." && pwd)
+. "$EXPERIMENTS/common.sh"
+o=$build/obj16; prepare "$o" "$here/trial16/16bit.patch"; cp "$here"/stub32/*.h "$o"; cd "$o"
+export FLAGS="-x -fpc -fi=$here/trial16/include/cxx16.h -I$here/trial16/include
+  -I$build/libkitchen16-0.04/include -I$build/libc16-1.00/include
+  -w0 -e60 -zq -os -s -0 -ml -zl -zld -zt1024 -bt=dos"
+ls *.cpp | xargs -P 6 -I{} sh -c 'wpp {} $FLAGS > {}.log 2>&1 || echo "FAIL {}"'
+cp "$build"/libkitchen16-0.04/lib/LIBK16L.LIB "$build"/libc16-1.00/lib/LIBC16L.LIB .
+{ echo 'format dos'
+  echo 'option nodefaultlibs, quiet, undefsok, stack=16384, map=glad.map'
+  echo 'name glad'
+  for f in *.o; do echo "file $f"; done
+  echo 'library LIBK16L.LIB'
+  echo 'library LIBC16L.LIB'
+} > glad.lnk
+wlink @glad.lnk > link.log 2>&1 || true
+{
+  echo "files compiled: $(ls *.o | wc -l) of $(ls *.cpp | wc -l)"
+  echo; echo "undefined symbols:"
+  grep -ioE '[EW](2028|1028)[^:]*: .* is an undefined' link.log | sed 's/^[^ ]* /  /; s/ is an undefined//' | sort -u
+  echo; echo "DGROUP, by segment (hexadecimal), with a 16 KB stack:"
+  grep -E ' DGROUP ' glad.map | awk '{ printf "  %-16s %s\n", $1, $NF }'
+  grep -E '^DGROUP ' glad.map | awk '{ printf "  %-16s %s\n", "total", $NF }'
+  echo; grep -i 'memory size' glad.map
+  echo; echo "largest segments of the game (hexadecimal):"
+  grep -E '^[a-z0-9_]+_(TEXT|DATA[0-9]*) ' glad.map | awk '{ print "  " $NF, $1 }' | sort -r | head -8
+  echo; echo "Open Watcom runtime banner in the program: $(grep -caE 'WATCOM C/C\+\+[0-9]* Run.?Time' glad.exe || true)"
+  echo; echo "modules linked from each library:"
+  awk '/^Module: /{ l=$2; sub(/\(.*/,"",l); sub(/.*\//,"",l); n[l ~ /LIB$/ ? l : "the game"]++ } END { for(l in n) print "  " l, n[l] }' glad.map | sort
+} | tr -d '\r' > "$here/results/trial16.txt"
+cat "$here/results/trial16.txt"

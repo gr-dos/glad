@@ -1,0 +1,33 @@
+#!/bin/sh
+#
+# Download the pinned inputs of these experiments into build/, each checked
+# by SHA-256: Gladiator's source, the Open Watcom snapshot libc16 1.00 pins,
+# libc16 and libkitchen16. Needs curl, sha256sum, unzip, tar and xz.
+#
+# usage: experiments/fetch
+set -eu
+cd "$(dirname "$0")/.."
+mkdir -p build/dl && cd build
+get() { # FILE SHA256 URL
+  echo "$2  dl/$1" | sha256sum -c --status >/dev/null 2>&1 && return
+  curl -fsSL -o "dl/$1.tmp" "$3"
+  echo "$2  dl/$1.tmp" | sha256sum -c --quiet
+  mv "dl/$1.tmp" "dl/$1"
+}
+gh=https://github.com
+get openglad-0.1.zip 6d1dcf1239ff018f9bc0840886db6af9edbebf5de563adf0d4b02167dfc413ce \
+  https://downloads.sourceforge.net/project/snowstorm/OpenGlad/OpenGlad-0.1/openglad-0.1.zip &
+get watcom.tar.xz e6aa1b1e40ac8bbf97658d2c70fff8a4242d6ca4a1c60806f2baa5317083d4fe \
+  $gh/open-watcom/open-watcom-v2/releases/download/2026-10-01-Build/ow-snapshot.tar.xz &
+get libc16.zip d1fb5ef6d7283b457743d1b7ecd7c7ed098078543e483ee91deb5a8a34512271 \
+  $gh/gr-dos/libc16/releases/download/v1.00/libc16-1.00.zip &
+get libkitchen16.zip 5b8f197516599d65d807dad4d82ebb5e852682fb0a6857d834950449c94c51af \
+  $gh/gr-dos/libkitchen16/releases/download/v0.04/libkitchen16-0.04.zip &
+wait
+for f in openglad-0.1.zip watcom.tar.xz libc16.zip libkitchen16.zip; do
+  [ -f "dl/$f" ] || { echo "fetch: no dl/$f" >&2; exit 1; }
+done
+[ -d openglad ] || unzip -q dl/openglad-0.1.zip
+[ -d libc16-1.00 ] || unzip -q dl/libc16.zip
+[ -d libkitchen16-0.04 ] || unzip -q dl/libkitchen16.zip
+[ -d watcom ] || { mkdir watcom.tmp && tar -xJf dl/watcom.tar.xz -C watcom.tmp && mv watcom.tmp watcom; }
